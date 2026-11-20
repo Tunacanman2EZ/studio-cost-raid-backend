@@ -1,7 +1,9 @@
 from flask import Flask
+from . import models
 from config import config_map  # explanation - brings in the map of env name -> config class
 from .extensions import db, migrate   # import the helper objects you made
 from .main import main_bp               # import the blueprint you just made
+from .auth import auth_bp               # explanation - import auth blueprint for /auth routes
 from dotenv import load_dotenv  # explanation - function that loads variables from .env into the environment
 import os                       # explanation - lets us access environment variables via os.environ
 
@@ -25,5 +27,6 @@ def create_app(config_name="development"):   # config_name has a default value n
     db.init_app(app)                              # connect the db helper to this app
     migrate.init_app(app, db)                     # connect migrations to this app + db
     app.register_blueprint(main_bp)     # attach the main blueprint to the app
+    app.register_blueprint(auth_bp)     # explanation - register auth routes like /auth/register
 
     return app                                    # give the configured app back
