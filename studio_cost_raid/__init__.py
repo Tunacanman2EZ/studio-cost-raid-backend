@@ -1,29 +1,79 @@
-from flask import Flask
-from config import config_map  # explanation - brings in the map of env name -> config class
-from .extensions import db, migrate   # import the helper objects you made
-from .main import main_bp               # import the blueprint you just made
-from dotenv import load_dotenv  # explanation - function that loads variables from .env into the environment
-import os                       # explanation - lets us access environment variables via os.environ
+from flask import Flask, jsonify  # explanation - import app class + JSON helper
+from config import config_map
+from .extensions import db, migrate
+from .main import main_bp
+from dotenv import load_dotenv
+from .teams import teams_bp
+import os
+from .auth import auth_bp
+from .users import users_bp
+
+def handle_404(error):  # explanation - Flask calls this for any 404
+    response = {
+        "error": {
+            "code": "NOT_FOUND",
+            "message": "resource not found",
+        }
+    }
+    return jsonify(response), 404
+
+def handle_400(error):  # explanation - Flask calls this for any 400
+    response = {
+        "error": {
+            "code": "BAD_REQUEST",
+            "message": "bad request",
+        }
+    }
+    return jsonify(response), 400
+
+def handle_403(error):  # explanation - Flask calls this for any 403
+    response = {
+        "error": {
+            "code": "FORBIDDEN",
+            "message": "forbidden",
+        }
+    }
+    return jsonify(response), 403
+
+def handle_405(error):  # explanation - Flask calls this for any 405
+    response = {
+        "error": {
+            "code": "METHOD_NOT_ALLOWED",
+            "message": "method not allowed",
+        }
+    }
+    return jsonify(response), 405
 
 load_dotenv()  # explanation - read key=value pairs from .env and add them to environment variables
 
-def create_app(config_name="development"):   # config_name has a default value now
-    app = Flask(__name__)                         # create the Flask app object 
-    
-    config_class = config_map[config_name]  # explanation - pick the right config class based on the config_name string
-    app.config.from_object(config_class)    # explanation - copy all uppercase attributes from the config class into app.config
-    # explanation - the two debug prints that were here are gone: one printed the FULL secret to
-    # the console/logs, and the other did app.config.get("JWT_SECRET_KEY")[:5], which crashes with
-    # "'NoneType' object is not subscriptable" the moment JWT_SECRET_KEY isn't set in the
-    # environment - exactly the case on a fresh deploy before you've added it on the host.
+def create_app(config_name=None):
+    # explanation - pick config name from argument, then FLASK_ENV, else "development"
+    config_name = config_name or os.getenv("FLASK_ENV", "development")
+
+    app = Flask(__name__)  # explanation - create the Flask app object
+
+    # explanation - hook our JSON handlers into this app
+    app.register_error_handler(404, handle_404)
+    app.register_error_handler(400, handle_400)
+    app.register_error_handler(403, handle_403)
+    app.register_error_handler(405, handle_405)
+
+    # explanation - register feature blueprints
+    app.register_blueprint(teams_bp)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(users_bp)
+
+    config_class = config_map[config_name]  # explanation - pick config by name
+    app.config.from_object(config_class)    # explanation - load config into app
+
     if not app.config.get("JWT_SECRET_KEY"):
         raise RuntimeError(
             "JWT_SECRET_KEY is not set. Set it in .env locally, or as an environment "
             "variable on your host before the app will start."
-        )  # explanation - fail with a clear message instead of a confusing crash or an empty secret
+        )
 
-    db.init_app(app)                              # connect the db helper to this app
-    migrate.init_app(app, db)                     # connect migrations to this app + db
-    app.register_blueprint(main_bp)     # attach the main blueprint to the app
+    db.init_app(app)              # explanation - attach SQLAlchemy to this app
+    migrate.init_app(app, db)     # explanation - attach Flask-Migrate to this app/db
+    app.register_blueprint(main_bp)  # explanation - register misc/health routes
 
-    return app                                    # give the configured app back
+    return app
