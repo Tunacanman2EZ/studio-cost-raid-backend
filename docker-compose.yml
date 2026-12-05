@@ -1,0 +1,24 @@
+version: "3.9"  # explanation - Compose file format version
+
+services:       # explanation - defines the containers in this app stack
+  db:           # explanation - Postgres database service, hostname will be "db"
+    image: postgres:16  # explanation - official Postgres 16 image from Docker Hub
+    environment:
+      POSTGRES_USER: raid_user          # explanation - matches DATABASE_URL user
+      POSTGRES_PASSWORD: raid_pass_123  # explanation - matches DATABASE_URL password
+      POSTGRES_DB: raid_db              # explanation - matches DATABASE_URL db name
+    volumes:
+      - raid_db_data:/var/lib/postgresql/data
+      # explanation - store DB files in named volume so data survives container removal
+
+  web:          # explanation - Flask backend / Gunicorn service
+    build: .    # explanation - build image using Dockerfile in current directory
+    environment:
+      DATABASE_URL: postgresql+psycopg://raid_user:raid_pass_123@db:5432/raid_db
+      # explanation - tells Flask/SQLAlchemy to connect to Postgres at service "db"
+    ports:
+      - "8000:8000"
+      # explanation - expose app on host port 8000 (same as container’s Gunicorn port)
+
+volumes:
+  raid_db_data:  # explanation - define named volume used by db service
