@@ -1,0 +1,25 @@
+version: "3.9"  # explanation - Compose file format version
+
+services:       # explanation - defines the containers in this app stack
+  db:           # explanation - Postgres database service, hostname will be "db"
+    image: postgres:16  # explanation - official Postgres 16 image from Docker Hub
+    environment:
+      POSTGRES_USER: raid_user          # explanation - matches DATABASE_URL user
+      POSTGRES_PASSWORD: raid_pass_123  # explanation - matches DATABASE_URL password
+      POSTGRES_DB: raid_db              # explanation - matches DATABASE_URL db name
+    volumes:
+      - raid_db_data:/var/lib/postgresql/data
+      # explanation - store DB files in named volume so data survives container removal
+
+  web:          # explanation - Flask backend / Gunicorn service
+    build: .    # explanation - build image using Dockerfile in current directory
+    env_file: .env
+    # explanation - pass my .env values (like JWT_SECRET_KEY) into the container
+    environment:
+      DATABASE_URL: postgresql+psycopg://raid_user:raid_pass_123@db:5432/raid_db
+      # explanation - wins over .env's sqlite DATABASE_URL, so web still uses Postgres
+    ports:
+      - "8000:8000"
+
+volumes:
+  raid_db_data:  # explanation - define named volume used by db service
