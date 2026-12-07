@@ -63,3 +63,16 @@ Run these commands from the project root with the virtual environment activated:
 ```bash
 git clone <REPO_URL>
 cd studio-cost-raid-backend
+
+## Running with Docker Compose
+
+### 1. Prerequisites
+
+- Docker Desktop installed and running (Windows 10/11, macOS, or Linux)
+- Git installed
+
+### 2. Clone the project
+
+```bash
+git clone <REPO_URL>
+cd studio-cost-raid-backend

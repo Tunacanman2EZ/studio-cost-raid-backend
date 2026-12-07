@@ -14,8 +14,7 @@ COPY . .
 # explanation: copy everything from my project folder on my machine into /app inside the container
 
 ENV PORT=8000
-# explanation: set a default port (8000) that the app will listen on, but allow overriding from outside
+# explanation: set a default PORT (8000) that the app will listen on, but allow overriding from outside
 
-CMD ["gunicorn", "-b", "0.0.0.0:8000", "studio_cost_raid:create_app()"]
-# explanation: start the app in production using Gunicorn, listening on 0.0.0.0:8000 and using my create_app factory
-
+CMD gunicorn -b 0.0.0.0:$PORT "studio_cost_raid:create_app()"
+# explanation: run gunicorn, binding to all interfaces on $PORT and calling create_app() factory from studio_cost_raid to get the WSGI app

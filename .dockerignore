@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+.env
+.env.*
+instance/
+migrations/__pycache__/
+.vscode/
+.idea/
+.git/
